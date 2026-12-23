@@ -4,3 +4,5 @@ index/
 *.pkl
 .idea/
 .venv/
+.gigaide/
+data/sber_2016.pdf
