@@ -8,6 +8,7 @@
 """
 
 import sys
+from dataclasses import asdict
 import os
 from pathlib import Path
 
@@ -46,13 +47,13 @@ def ingest(pdf_path: str):
     # 3. Построение индексов
     print("Построение индекса эмбеддингов...")
     emb_index = EmbeddingIndex()
-    emb_index.build_index([dict(c) for c in chunks])
+    emb_index.build_index([asdict(c) for c in chunks])
     emb_index.save(Path("index/embeddings.pkl"))
     print("Индекс эмбеддингов сохранён")
 
     print("Построение BM25-индекса...")
     bm25_index = BM25Index()
-    bm25_index.build_index([dict(c) for c in chunks])
+    bm25_index.build_index([asdict(c) for c in chunks])
     bm25_index.save(Path("index/bm25.pkl"))
     print("BM25-индекс сохранён")
 
