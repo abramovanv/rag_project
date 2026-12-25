@@ -33,15 +33,21 @@ class RAGApp:
 
     def _load_models(self):
         """Загружает предобученные индексы и инициализирует компоненты."""
-        # TODO:
-        # 1. Загрузить чанки из data/chunks.json
-        # 2. Загрузить или построить индексы (embedding + BM25)
-        # 3. Инициализировать HybridRetriever
-        # 4. Инициализировать Reranker
-        # 5. Инициализировать RAGGenerator
-        raise NotImplementedError("Реализуйте загрузку моделей")
+        emb_path = Path("index/embeddings.pkl")
+        bm25_path = Path("index/bm25.pkl")
 
-    def query(self, question: str, use_reranking: bool = True) -> str:
+        if not emb_path.exists() or not bm25_path.exists():
+            raise FileNotFoundError(
+                "Индексы не найдены. Запустите: python main.py ingest <pdf>"
+            )
+
+        self.embedding_index = EmbeddingIndex.load(emb_path)
+        self.bm25_index = BM25Index.load(bm25_path)
+        self.retriever = HybridRetriever(self.bm25_index, self.embedding_index)
+        self.reranker = Reranker()
+        self.generator = RAGGenerator()
+
+    def query(self, question: str, use_reranking: bool = True):
         """
         Обрабатывает вопрос пользователя.
 
@@ -50,14 +56,28 @@ class RAGApp:
             use_reranking: использовать ли reranking
 
         Returns:
-            Ответ с источниками в формате Markdown
+            Кортеж (answer_markdown, sources_list)
         """
-        # TODO:
-        # 1. Поиск (гибридный или только embeddings)
-        # 2. Reranking (опционально)
-        # 3. Генерация ответа
-        # 4. Форматирование ответа с источниками
-        raise NotImplementedError("Реализуйте обработку запроса")
+        results = self.retriever.search(question, top_k=10)
+
+        if use_reranking:
+            results = self.reranker.rerank(question, results, top_k=5)
+        else:
+            results = results[:5]
+
+        contexts = [r.chunk for r in results]
+        gen_result = self.generator.generate(question, contexts)
+
+        sources = [
+            {
+                "file": s.get("source_file", ""),
+                "page": s.get("page_number", "?"),
+                "text": s.get("text", "")[:200] + "...",
+            }
+            for s in gen_result.sources
+        ]
+
+        return gen_result.answer, sources
 
     def create_ui(self):
         """Создаёт Gradio-интерфейс."""
@@ -82,7 +102,7 @@ class RAGApp:
 
             def process_query(question, rerank):
                 if not question.strip():
-                    return "Пожалуйста, введите вопрос", None
+                    return "Пожалуйста, введите вопрос", "", None
 
                 status_val = "Обработка запроса..."
                 yield status_val, "", None
