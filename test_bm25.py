@@ -1,4 +1,4 @@
-"""Проверка BM25-поиска по чанкам. API Cloud.ru не требуется."""
+"""Проверка BM25-поиска по чанкам"""
 
 import sys
 from dataclasses import asdict

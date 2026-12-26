@@ -20,8 +20,6 @@ except ImportError:
 
 class EmbeddingIndex:
     """Индекс эмбеддингов для семантического поиска."""
-
-    # К вопросу добавляется retrieval-инструкция (как в Занятии 3 курса);
     # к документам при индексации префикс НЕ добавляется
     QUERY_PREFIX = "Instruct: Given a query, retrieve relevant passages\nQuery: "
 
